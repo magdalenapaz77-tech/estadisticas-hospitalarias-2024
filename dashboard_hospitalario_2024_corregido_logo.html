@@ -1,0 +1,1549 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Estadísticas Hospitalarias en Chile — 2024</title>
+
+  <!--
+    ============================================================
+    DASHBOARD ACADÉMICO — ESTADÍSTICAS HOSPITALARIAS CHILE 2024
+    Un único archivo HTML con CSS + JavaScript + datos incorporados.
+    ============================================================
+  -->
+
+  <!-- Chart.js: biblioteca profesional para los gráficos -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+
+  <style>
+    :root {
+      --bg: #f4f7f9;
+      --panel: #ffffff;
+      --ink: #14242c;
+      --muted: #61727c;
+      --line: #dfe7eb;
+      --navy: #12374a;
+      --petrol: #176276;
+      --petrol-2: #2c8090;
+      --burgundy: #8b3044;
+      --burgundy-soft: #f7e9ed;
+      --blue-soft: #e9f3f6;
+      --gray-soft: #f7f9fa;
+      --shadow: 0 8px 24px rgba(25, 49, 62, .07);
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.45;
+    }
+
+    button, select, input { font: inherit; }
+
+    .shell {
+      width: min(1600px, 100%);
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    /* ==========================================================
+       IDENTIDAD INSTITUCIONAL
+       Modificar SOLO este bloque en HTML/JS para cambiar:
+       logo, universidad, carrera, integrantes, profesor, ayudante.
+       ========================================================== */
+
+    .institutional-header {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 18px 22px;
+      margin-bottom: 18px;
+    }
+
+    .logo-wrap {
+      width: 126px;
+      min-height: 78px;
+      flex: 0 0 126px;
+      border-right: 1px solid var(--line);
+      padding-right: 18px;
+      display: grid;
+      place-items: center;
+    }
+
+    #universityLogo {
+      width: 106px;
+      height: auto;
+      max-height: 76px;
+      object-fit: contain;
+      display: block;
+    }
+
+    .header-copy { min-width: 0; }
+
+    .eyebrow {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: .11em;
+      text-transform: uppercase;
+      color: var(--petrol);
+      margin-bottom: 4px;
+    }
+
+    h1 {
+      margin: 0;
+      color: var(--navy);
+      font-size: clamp(24px, 2.4vw, 38px);
+      line-height: 1.12;
+      letter-spacing: -.025em;
+    }
+
+    .subtitle {
+      margin-top: 6px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .university-name {
+      color: var(--navy);
+      font-weight: 700;
+    }
+
+    /* Portada / resumen inicial */
+    .hero {
+      display: grid;
+      grid-template-columns: 1.5fr .9fr;
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+
+    .hero-main, .hero-side {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    .hero-main {
+      padding: 28px;
+      background:
+        linear-gradient(120deg, rgba(23, 98, 118, .06), transparent 52%),
+        var(--panel);
+    }
+
+    .hero-main h2 {
+      margin: 0 0 8px;
+      color: var(--navy);
+      font-size: clamp(24px, 3vw, 42px);
+      letter-spacing: -.035em;
+      line-height: 1.05;
+    }
+
+    .hero-main p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 15px;
+      max-width: 760px;
+    }
+
+    .hero-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 18px;
+    }
+
+    .tag {
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: var(--blue-soft);
+      color: var(--petrol);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .hero-side {
+      padding: 20px;
+      display: grid;
+      align-content: center;
+      gap: 8px;
+    }
+
+    .hero-side strong {
+      color: var(--navy);
+      font-size: 15px;
+    }
+
+    .hero-side p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    /* Filtros */
+    .filters {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 16px;
+      display: grid;
+      grid-template-columns: minmax(220px, 1.4fr) minmax(160px, .8fr) auto;
+      gap: 12px;
+      align-items: end;
+      margin-bottom: 18px;
+      position: sticky;
+      top: 10px;
+      z-index: 10;
+    }
+
+    .field label {
+      display: block;
+      margin-bottom: 6px;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+    }
+
+    .field select, .field input {
+      width: 100%;
+      min-height: 42px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 9px 12px;
+      color: var(--ink);
+      background: #fff;
+      outline: none;
+    }
+
+    .field select:focus, .field input:focus {
+      border-color: var(--petrol-2);
+      box-shadow: 0 0 0 3px rgba(44, 128, 144, .12);
+    }
+
+    .reset-btn {
+      min-height: 42px;
+      border: 0;
+      border-radius: 10px;
+      padding: 0 16px;
+      background: var(--navy);
+      color: #fff;
+      font-weight: 750;
+      cursor: pointer;
+    }
+
+    .reset-btn:hover { filter: brightness(1.08); }
+
+    /* KPIs */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .kpi {
+      position: relative;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+      padding: 16px;
+      min-height: 126px;
+    }
+
+    .kpi.accent {
+      border-top: 3px solid var(--burgundy);
+    }
+
+    .kpi-label {
+      color: var(--muted);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: .045em;
+      font-weight: 800;
+      min-height: 32px;
+    }
+
+    .kpi-value {
+      margin-top: 5px;
+      color: var(--navy);
+      font-size: clamp(23px, 2.1vw, 34px);
+      line-height: 1;
+      font-weight: 850;
+      letter-spacing: -.035em;
+      white-space: nowrap;
+    }
+
+    .kpi.accent .kpi-value { color: var(--burgundy); }
+
+    .kpi-unit {
+      margin-top: 7px;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .info-dot {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: var(--gray-soft);
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 800;
+      cursor: help;
+    }
+
+    .info-dot:hover::after {
+      content: attr(data-tip);
+      position: absolute;
+      z-index: 40;
+      right: 0;
+      top: 26px;
+      width: 230px;
+      padding: 9px 10px;
+      border-radius: 8px;
+      background: #102a37;
+      color: #fff;
+      box-shadow: var(--shadow);
+      font-size: 11px;
+      font-weight: 500;
+      line-height: 1.35;
+      text-transform: none;
+      letter-spacing: 0;
+    }
+
+    /* Secciones */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(320px, .75fr);
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+
+    .grid-equal {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 18px;
+      min-width: 0;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: start;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      margin: 0;
+      color: var(--navy);
+      font-size: 16px;
+      letter-spacing: -.01em;
+    }
+
+    .card-subtitle {
+      color: var(--muted);
+      font-size: 11px;
+      margin-top: 3px;
+    }
+
+    .mini-select {
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: #fff;
+      padding: 7px 9px;
+      max-width: 240px;
+      color: var(--ink);
+      font-size: 11px;
+    }
+
+    .chart-wrap {
+      position: relative;
+      height: 330px;
+    }
+
+    .chart-wrap.tall { height: 430px; }
+    .chart-wrap.small { height: 290px; }
+
+    /* Hallazgos */
+    .insights {
+      display: grid;
+      gap: 10px;
+    }
+
+    .insight {
+      border-left: 3px solid var(--petrol-2);
+      background: var(--gray-soft);
+      padding: 11px 12px;
+      border-radius: 0 10px 10px 0;
+      font-size: 12px;
+      color: #31434c;
+    }
+
+    .insight strong { color: var(--navy); }
+
+    .insight.warn {
+      border-left-color: var(--burgundy);
+      background: var(--burgundy-soft);
+    }
+
+    .method-note {
+      margin-top: 12px;
+      border-top: 1px solid var(--line);
+      padding-top: 12px;
+      color: var(--muted);
+      font-size: 10.5px;
+    }
+
+    /* Tabla */
+    .table-controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .table-controls input {
+      width: min(380px, 100%);
+      min-height: 40px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 8px 11px;
+      outline: none;
+    }
+
+    .table-scroll {
+      overflow: auto;
+      max-height: 520px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      min-width: 980px;
+      background: #fff;
+    }
+
+    th, td {
+      padding: 10px 11px;
+      border-bottom: 1px solid var(--line);
+      text-align: right;
+      font-size: 11px;
+    }
+
+    th:first-child, td:first-child {
+      text-align: left;
+      position: sticky;
+      left: 0;
+      background: inherit;
+      z-index: 2;
+    }
+
+    th {
+      position: sticky;
+      top: 0;
+      z-index: 3;
+      background: #edf3f5;
+      color: var(--navy);
+      font-weight: 850;
+      cursor: pointer;
+      user-select: none;
+      white-space: nowrap;
+    }
+
+    th:first-child { z-index: 4; background: #edf3f5; }
+
+    tbody tr:nth-child(even) { background: #fafcfd; }
+    tbody tr:hover { background: #eff6f7; }
+
+    .table-note {
+      color: var(--muted);
+      font-size: 10.5px;
+    }
+
+    /* Proyecto */
+    details.project-info {
+      margin-top: 18px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    details.project-info summary {
+      padding: 14px 18px;
+      cursor: pointer;
+      font-weight: 800;
+      color: var(--navy);
+      background: var(--gray-soft);
+    }
+
+    .project-body {
+      padding: 16px 18px;
+      display: grid;
+      gap: 7px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    footer {
+      margin-top: 18px;
+      padding: 18px 8px 6px;
+      color: var(--muted);
+      text-align: center;
+      font-size: 10.5px;
+      line-height: 1.65;
+    }
+
+    footer strong { color: var(--navy); }
+
+    .noscript {
+      margin: 20px;
+      padding: 14px;
+      background: #fff0f0;
+      border: 1px solid #ecc;
+      border-radius: 10px;
+    }
+
+    @media (max-width: 1200px) {
+      .kpi-grid { grid-template-columns: repeat(3, 1fr); }
+      .hero, .grid-2, .grid-equal { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 760px) {
+      .shell { padding: 10px; }
+      .institutional-header { align-items: flex-start; }
+      .logo-wrap { width: 92px; flex-basis: 92px; min-height: 64px; padding-right: 10px; }
+      #universityLogo { width: 78px; max-height: 58px; }
+      .filters { grid-template-columns: 1fr; position: static; }
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .chart-wrap, .chart-wrap.tall { height: 300px; }
+      .card-head { flex-direction: column; }
+      .mini-select { max-width: 100%; width: 100%; }
+    }
+
+    @media print {
+      body { background: white; }
+      .shell { width: 100%; padding: 0; }
+      .filters { position: static; }
+      .card, .kpi, .institutional-header, .hero-main, .hero-side, details.project-info {
+        box-shadow: none;
+      }
+      .table-scroll { max-height: none; overflow: visible; }
+    }
+  </style>
+</head>
+
+<body>
+<noscript><div class="noscript">Este dashboard necesita JavaScript activado.</div></noscript>
+
+<div class="shell">
+
+  <!-- ==========================================================
+       IDENTIDAD INSTITUCIONAL
+       Cambiar estos datos SOLO en el objeto PROJECT_CONFIG al final.
+       El logo oficial está embebido en este archivo HTML; no depende de una carpeta externa.
+       ========================================================== -->
+
+  <header class="institutional-header">
+    <div class="logo-wrap">
+      <img id="universityLogo" alt="Logo oficial de la Universidad del Desarrollo, Facultad de Medicina, Kinesiología" />
+    </div>
+
+    <div class="header-copy">
+      <div class="eyebrow" id="institutionLine">Trabajo académico · Kinesiología</div>
+      <h1>Estadísticas Hospitalarias en Chile</h1>
+      <div class="subtitle">
+        <strong>Análisis de indicadores hospitalarios — Año 2024</strong>
+        <span id="universityText"></span>
+      </div>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="hero-main">
+      <div class="eyebrow">Vista ejecutiva</div>
+      <h2>Estadísticas Hospitalarias<br>Chile — 2024</h2>
+      <p>
+        Dashboard de análisis de indicadores hospitalarios construido exclusivamente con
+        los datos contenidos en la planilla proporcionada. La comparación territorial
+        utiliza la unidad <strong>Servicio de Salud</strong>, tal como aparece en la base.
+      </p>
+      <div class="hero-tags">
+        <span class="tag">29 Servicios de Salud</span>
+        <span class="tag">12 meses</span>
+        <span class="tag">Indicadores de egresos</span>
+        <span class="tag">Utilización de camas</span>
+      </div>
+    </div>
+
+    <aside class="hero-side">
+      <strong>Unidad de análisis principal</strong>
+      <p>Datos País y Servicios de Salud. Los establecimientos no se suman sobre los totales de Servicio de Salud para evitar doble conteo.</p>
+      <strong>Base utilizada</strong>
+      <p id="sourceTitle"></p>
+    </aside>
+  </section>
+
+  <section class="filters" aria-label="Filtros del dashboard">
+    <div class="field">
+      <label for="serviceFilter">Servicio de Salud</label>
+      <select id="serviceFilter"></select>
+    </div>
+
+    <div class="field">
+      <label for="periodFilter">Período</label>
+      <select id="periodFilter"></select>
+    </div>
+
+    <button class="reset-btn" id="resetFilters">Restablecer filtros</button>
+  </section>
+
+  <!-- KPI nacionales / entidad seleccionada -->
+  <section class="kpi-grid" id="kpiGrid"></section>
+
+  <section class="grid-2">
+    <article class="card">
+      <div class="card-head">
+        <div>
+          <h3 class="card-title">Evolución mensual de indicadores hospitalarios</h3>
+          <div class="card-subtitle" id="trendSubtitle">Serie mensual de la entidad seleccionada.</div>
+        </div>
+
+        <select class="mini-select" id="trendMetric">
+          <option value="egresos">Número de egresos</option>
+          <option value="fallecidos">Egresos fallecidos</option>
+          <option value="letalidad">Letalidad hospitalaria</option>
+          <option value="ocupacion">Índice ocupacional</option>
+          <option value="estada">Promedio de días de estada</option>
+          <option value="camas">Promedio de camas disponibles</option>
+        </select>
+      </div>
+
+      <div class="chart-wrap">
+        <canvas id="trendChart"></canvas>
+      </div>
+    </article>
+
+    <aside class="card">
+      <div class="card-head">
+        <div>
+          <h3 class="card-title">Hallazgos principales</h3>
+          <div class="card-subtitle">Observaciones automáticas y descriptivas.</div>
+        </div>
+      </div>
+
+      <div class="insights" id="insights"></div>
+
+      <div class="method-note">
+        <strong>Nota metodológica:</strong> “Egresos fallecidos” corresponde a una cantidad
+        absoluta. “Letalidad hospitalaria” se calcula como egresos fallecidos / número de
+        egresos × 100. No se utiliza el término “mortalidad” porque no corresponde al mismo
+        concepto ni se infiere causalidad o calidad asistencial.
+      </div>
+    </aside>
+  </section>
+
+  <section class="grid-equal">
+    <article class="card">
+      <div class="card-head">
+        <div>
+          <h3 class="card-title">Comparación entre Servicios de Salud</h3>
+          <div class="card-subtitle">Ordenado de mayor a menor para el período seleccionado.</div>
+        </div>
+
+        <select class="mini-select" id="compareMetric">
+          <option value="letalidad">Letalidad hospitalaria</option>
+          <option value="egresos">Número de egresos</option>
+          <option value="fallecidos">Egresos fallecidos</option>
+          <option value="ocupacion">Índice ocupacional</option>
+          <option value="estada">Promedio de días de estada</option>
+          <option value="camas">Promedio de camas disponibles</option>
+          <option value="rotacion">Índice de rotación</option>
+        </select>
+      </div>
+
+      <div class="chart-wrap tall">
+        <canvas id="comparisonChart"></canvas>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="card-head">
+        <div>
+          <h3 class="card-title">Egresos, fallecidos y letalidad</h3>
+          <div class="card-subtitle">
+            Eje X: egresos · Eje Y: letalidad · Tamaño: egresos fallecidos.
+          </div>
+        </div>
+      </div>
+
+      <div class="chart-wrap tall">
+        <canvas id="bubbleChart"></canvas>
+      </div>
+
+      <div class="method-note">
+        Esta visualización muestra por qué un mayor número absoluto de egresos fallecidos
+        no implica necesariamente una mayor letalidad hospitalaria.
+      </div>
+    </article>
+  </section>
+
+  <section class="grid-equal">
+    <article class="card">
+      <div class="card-head">
+        <div>
+          <h3 class="card-title">Utilización de camas</h3>
+          <div class="card-subtitle">Días cama disponibles versus días cama ocupados.</div>
+        </div>
+      </div>
+
+      <div class="chart-wrap">
+        <canvas id="capacityChart"></canvas>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="card-head">
+        <div>
+          <h3 class="card-title">Estancia hospitalaria</h3>
+          <div class="card-subtitle">Promedio mensual de días de estada.</div>
+        </div>
+      </div>
+
+      <div class="chart-wrap">
+        <canvas id="stayChart"></canvas>
+      </div>
+    </article>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <h3 class="card-title">Tabla comparativa por Servicio de Salud</h3>
+        <div class="card-subtitle">Haz clic en un encabezado para ordenar.</div>
+      </div>
+    </div>
+
+    <div class="table-controls">
+      <input id="tableSearch" type="search" placeholder="Buscar Servicio de Salud..." />
+      <div class="table-note" id="tablePeriodLabel"></div>
+    </div>
+
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th data-sort="name">Servicio de Salud ↕</th>
+            <th data-sort="egresos">Egresos ↕</th>
+            <th data-sort="fallecidos">Fallecidos ↕</th>
+            <th data-sort="letalidad">Letalidad (%) ↕</th>
+            <th data-sort="ocupacion">Ocupación (%) ↕</th>
+            <th data-sort="estada">Estada (días) ↕</th>
+            <th data-sort="camas">Prom. camas ↕</th>
+            <th data-sort="rotacion">Rotación ↕</th>
+          </tr>
+        </thead>
+        <tbody id="serviceTableBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <details class="project-info">
+    <summary>Información del proyecto</summary>
+    <div class="project-body">
+      <div><strong>Carrera:</strong> <span id="projectCareer"></span></div>
+      <div><strong>Integrantes:</strong> <span id="projectMembers"></span></div>
+      <div><strong>Profesor:</strong> <span id="projectProfessor"></span></div>
+      <div><strong>Ayudante:</strong> <span id="projectAssistant"></span></div>
+      <div><strong>Base:</strong> <span id="projectSource"></span></div>
+    </div>
+  </details>
+
+  <footer>
+    <div><strong>Estadísticas Hospitalarias Chile 2024 · Trabajo académico de Kinesiología</strong></div>
+    <div id="footerMembers"></div>
+    <div id="footerTeachers"></div>
+    <div id="footerSource"></div>
+  </footer>
+</div>
+
+<script>
+/* ==============================================================
+   IDENTIDAD INSTITUCIONAL
+   Cambia estos datos aquí; no es necesario modificar el resto.
+   ============================================================== */
+const PROJECT_CONFIG = {
+  // Logo oficial incorporado dentro de este HTML: no necesita carpeta assets.
+  universityName: "Universidad del Desarrollo",
+  career: "Kinesiología",
+  members: [
+    "Ignacia Bahamondes",
+    "Trinidad Díaz",
+    "María Jesús Vargas",
+    "Magdalena Ordóñez",
+    "Tulio Fantini",
+    "Joaquín García"
+  ],
+  professor: "Gustavo Castro",
+  assistant: "Emiliano Hernández"
+};
+
+// Logo oficial proporcionado por el equipo, embebido para que el dashboard
+// funcione como un único archivo HTML al subirlo a GitHub Pages.
+const LOGO_DATA_URI = "data:image/png;base64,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";
+
+
+/* ==============================================================
+   DATOS REALES EXTRAÍDOS DEL EXCEL
+   No modificar manualmente si se desea mantener fidelidad a la base.
+   ============================================================== */
+const HOSPITAL_DATA = {"meta":{"title":"Indicadores Hospitalarios según Servicio de Salud, SNSS. Período: 2024","periods":["Acum","Ene","Feb","Mar","Abr","May","Jun","Jul","Ago","Sep","Oct","Nov","Dic"],"months":["Ene","Feb","Mar","Abr","May","Jun","Jul","Ago","Sep","Oct","Nov","Dic"],"serviceCount":29,"note":"Los índices derivados se calculan desde variables base de la planilla."},"country":{"Dias Cama Disponibles":[9543857,792776,738985,791238,769234,819948,788923,820064,819148,789053,816061,786340,812087],"Dias Cama Ocupados":[7711088,635498,582781,635253,626777,662359,641029,671676,678030,635835,666150,638510,637190],"Dias de Estada":[7713462,622409,581601,629205,624313,704426,622060,657267,666800,629352,692523,626653,656853],"Promedio Cama Disponibles":[26076.11,25573.42,25482.24,25523.81,25641.13,26449.94,26297.43,26453.68,26424.13,26301.77,26324.55,26211.33,26196.35],"Numero de Egresos":[1007697,83169,78320,82608,84863,86046,80838,87581,88434,80108,90021,81972,83737],"Egresos Fallecidos":[33029,2762,2442,2627,2596,3194,2900,2933,2990,2815,2628,2511,2631]},"services":[{"name":"Aconcagua","metrics":{"Dias Cama Disponibles":[254908,21459,20124,21473,20832,21573,20906,21629,21791,20997,21631,20862,21631],"Dias Cama Ocupados":[213633,17693,16443,17850,17488,18692,17920,18518,18425,17519,18231,17272,17582],"Dias de Estada":[243210,19989,18092,40021,15651,12612,25423,18015,14117,30449,17713,14747,16381],"Promedio Cama Disponibles":[696.47,692.23,693.93,692.68,694.4,695.9,696.87,697.71,702.94,699.9,697.77,695.4,697.77],"Numero de Egresos":[20772,1680,1579,1790,1782,1806,1654,1768,1794,1563,1810,1758,1788],"Egresos Fallecidos":[829,66,55,82,70,86,80,66,76,64,68,59,57]}},{"name":"Aisén","metrics":{"Dias Cama Disponibles":[81081,6872,6413,6872,6648,6857,6624,6867,6862,6624,6881,6658,6903],"Dias Cama Ocupados":[58266,4891,4530,4695,4733,4980,4993,4845,5049,4941,4840,4896,4873],"Dias de Estada":[51766,4168,4323,4054,4259,4482,4635,4172,4499,4144,4616,4104,4310],"Promedio Cama Disponibles":[221.53,221.68,221.14,221.68,221.6,221.19,220.8,221.52,221.35,220.8,221.97,221.93,222.68],"Numero de Egresos":[10827,877,894,870,978,947,858,895,907,827,987,836,951],"Egresos Fallecidos":[154,7,15,16,7,13,18,12,14,8,14,15,15]}},{"name":"Antofagasta","metrics":{"Dias Cama Disponibles":[309420,25085,23676,25646,24529,25567,25629,26657,26253,26175,27043,26154,27006],"Dias Cama Ocupados":[245431,19447,18279,19927,19629,19797,20225,21183,21744,21135,22159,20840,21066],"Dias de Estada":[236199,17224,18147,16727,19366,20684,17844,20045,23360,20709,21103,21047,19943],"Promedio Cama Disponibles":[845.41,809.19,816.41,827.29,817.63,824.74,854.3,859.9,846.87,872.5,872.35,871.8,871.16],"Numero de Egresos":[31577,2632,2535,2644,2678,2712,2511,2701,2677,2526,2813,2572,2576],"Egresos Fallecidos":[1073,79,84,88,77,89,104,100,95,87,112,76,82]}},{"name":"Araucanía Norte","metrics":{"Dias Cama Disponibles":[214587,18102,16964,17974,17709,18240,17781,18286,18238,17651,18091,17448,18103],"Dias Cama Ocupados":[140610,11490,11211,11782,11889,12568,11317,11985,12576,11352,11924,11271,11245],"Dias de Estada":[134961,10573,10388,11179,11403,11414,11165,11244,13220,10739,11511,11602,10523],"Promedio Cama Disponibles":[586.3,583.94,584.97,579.81,590.3,588.39,592.7,589.87,588.32,588.37,583.58,581.6,583.97],"Numero de Egresos":[20388,1687,1607,1640,1750,1832,1651,1738,1797,1619,1805,1658,1604],"Egresos Fallecidos":[653,57,44,58,56,62,61,57,60,52,44,60,42]}},{"name":"Araucanía Sur","metrics":{"Dias Cama Disponibles":[577587,47782,44825,47576,46539,48982,47849,49428,49507,47891,49591,48048,49569],"Dias Cama Ocupados":[461781,37743,35257,37870,37201,38731,37709,39406,40327,38447,40731,39321,39038],"Dias de Estada":[451540,33476,38162,40557,37804,36997,33837,36664,37477,36326,41246,35675,43319],"Promedio Cama Disponibles":[1578.11,1541.35,1545.69,1534.71,1551.3,1580.06,1594.97,1594.45,1597,1596.37,1599.71,1601.6,1599],"Numero de Egresos":[54816,4486,4435,4647,4641,4675,4397,4788,4789,4247,4911,4321,4479],"Egresos Fallecidos":[1659,149,141,127,141,165,133,129,142,138,127,135,132]}},{"name":"Arauco","metrics":{"Dias Cama Disponibles":[122755,10035,9388,10013,9811,10188,10279,10586,10611,10238,10791,10211,10604],"Dias Cama Ocupados":[85037,6951,6468,6961,7218,7386,6956,7426,7280,6927,7387,7127,6950],"Dias de Estada":[84684,6790,6264,6149,7419,7046,6574,7252,7881,6777,7454,7621,7457],"Promedio Cama Disponibles":[335.4,323.71,323.72,323,327.03,328.65,342.63,341.48,342.29,341.27,348.1,340.37,342.06],"Numero de Egresos":[12834,1154,1026,1104,1129,1018,981,1019,1043,1037,1192,1054,1077],"Egresos Fallecidos":[349,25,26,32,27,32,28,28,26,36,29,29,31]}},{"name":"Arica y Parinacota","metrics":{"Dias Cama Disponibles":[115314,9731,9129,9746,9426,9734,9446,9806,9775,9490,9808,9466,9757],"Dias Cama Ocupados":[92966,8024,7204,8064,7764,7812,7672,7844,8334,7641,7826,7222,7559],"Dias de Estada":[87765,8001,7259,7221,7489,7321,6912,7746,7524,7637,7357,6913,6385],"Promedio Cama Disponibles":[315.07,313.9,314.79,314.39,314.2,314,314.87,316.32,315.32,316.33,316.39,315.53,314.74],"Numero de Egresos":[16738,1391,1373,1474,1420,1414,1376,1459,1495,1363,1402,1297,1274],"Egresos Fallecidos":[423,41,43,29,33,36,31,33,34,47,26,41,29]}},{"name":"Atacama","metrics":{"Dias Cama Disponibles":[172402,14493,13585,14602,14151,14609,14288,14651,14680,14112,14582,13939,14710],"Dias Cama Ocupados":[128775,10200,9853,10965,10627,10917,11094,11476,11861,10369,10798,10646,9969],"Dias de Estada":[127618,9697,9189,9789,11874,10589,9941,11416,12697,10306,10822,10787,10511],"Promedio Cama Disponibles":[471.04,467.52,468.45,471.03,471.7,471.26,476.27,472.61,473.55,470.4,470.39,464.63,474.52],"Numero de Egresos":[17594,1415,1416,1462,1524,1523,1441,1546,1618,1381,1500,1369,1399],"Egresos Fallecidos":[564,42,44,37,46,60,52,54,59,57,28,37,48]}},{"name":"Biobío","metrics":{"Dias Cama Disponibles":[295255,24978,23340,24944,24416,24949,24197,24969,25064,24241,24964,24193,25000],"Dias Cama Ocupados":[224947,18854,17328,18835,18540,19590,18388,19172,19560,18409,18988,18740,18543],"Dias de Estada":[227112,18082,17336,17693,18730,19705,17720,18839,19850,18833,23200,18163,18961],"Promedio Cama Disponibles":[806.71,805.74,804.83,804.65,813.87,804.81,806.57,805.45,808.52,808.03,805.29,806.43,806.45],"Numero de Egresos":[30537,2603,2376,2456,2523,2637,2433,2410,2642,2463,2656,2596,2742],"Egresos Fallecidos":[902,77,70,53,76,103,66,57,95,73,68,80,84]}},{"name":"Chiloé","metrics":{"Dias Cama Disponibles":[92732,7818,7311,7838,7478,7730,7428,7824,7965,7714,7975,7707,7944],"Dias Cama Ocupados":[71307,6157,5443,5766,5773,6150,5881,6032,6288,6094,6324,5733,5666],"Dias de Estada":[71234,5682,5584,5285,5700,6188,5569,6385,5947,6153,6522,6534,5685],"Promedio Cama Disponibles":[253.37,252.19,252.1,252.84,249.27,249.35,247.6,252.39,256.94,257.13,257.26,256.9,256.26],"Numero de Egresos":[12565,1102,1026,1044,1022,1018,977,1076,1084,1005,1108,1050,1053],"Egresos Fallecidos":[356,33,26,25,26,26,31,29,36,34,22,31,37]}},{"name":"Concepción","metrics":{"Dias Cama Disponibles":[426464,35301,33464,35609,34334,35449,34038,35578,36650,35518,36768,35457,38298],"Dias Cama Ocupados":[334693,27612,24431,27598,27523,28715,26613,28640,29720,27992,29476,28642,27731],"Dias de Estada":[326821,26968,26981,26129,26375,26586,25203,28221,28630,26190,29858,27350,28330],"Promedio Cama Disponibles":[1165.2,1138.74,1153.93,1148.68,1144.47,1143.52,1134.6,1147.68,1182.26,1183.93,1186.06,1181.9,1235.42],"Numero de Egresos":[46170,3881,3672,3849,3841,3978,3488,3908,4038,3710,4242,3737,3826],"Egresos Fallecidos":[1426,121,103,130,114,144,120,112,138,102,109,104,129]}},{"name":"Coquimbo","metrics":{"Dias Cama Disponibles":[390816,33516,30894,32830,31544,33039,32232,33287,33160,31833,32951,32266,33264],"Dias Cama Ocupados":[323503,27149,25228,26827,25938,27654,26230,28282,27762,26554,27974,27189,26716],"Dias de Estada":[306327,25172,24749,24610,26541,27020,23354,26742,25809,24362,27682,24713,25573],"Promedio Cama Disponibles":[1067.8,1081.16,1065.31,1059.03,1051.47,1065.77,1074.4,1073.77,1069.68,1061.1,1062.94,1075.53,1073.03],"Numero de Egresos":[43253,3604,3615,3754,3798,3722,3380,3785,3751,3276,3669,3437,3462],"Egresos Fallecidos":[1430,121,101,121,120,142,121,134,107,116,122,115,110]}},{"name":"Del Libertador B.O Higgins","metrics":{"Dias Cama Disponibles":[411392,35000,32622,34874,33637,34733,34043,35507,35246,33444,34522,33487,34277],"Dias Cama Ocupados":[335005,27760,25377,27724,27256,28438,27590,29296,29915,27764,28348,27287,28250],"Dias de Estada":[325178,27105,24645,27362,28190,28709,24642,29045,27388,26709,27752,27407,26224],"Promedio Cama Disponibles":[1124.02,1129.03,1124.9,1124.97,1121.23,1120.42,1134.77,1145.39,1136.97,1114.8,1113.61,1116.23,1105.71],"Numero de Egresos":[46757,3928,3576,3782,3848,3997,3736,4267,4128,3733,4194,3695,3873],"Egresos Fallecidos":[1772,158,141,157,153,172,131,155,148,143,136,124,154]}},{"name":"Del Maule","metrics":{"Dias Cama Disponibles":[638469,51433,48490,52515,51188,53359,52935,55533,55409,53207,55689,53538,55173],"Dias Cama Ocupados":[494669,39814,36077,39670,40037,42539,42017,43958,44496,39958,42767,41437,41899],"Dias de Estada":[499556,41898,38371,37022,40631,44595,42723,44798,43349,38441,41638,40683,45407],"Promedio Cama Disponibles":[1744.45,1659.13,1672.07,1694.03,1706.27,1721.26,1764.5,1791.39,1787.39,1773.57,1796.42,1784.6,1779.77],"Numero de Egresos":[72868,5946,5653,5723,6103,6052,5931,6232,6377,5930,6701,5994,6226],"Egresos Fallecidos":[2488,213,211,188,197,223,213,212,231,186,225,185,204]}},{"name":"Del Reloncaví","metrics":{"Dias Cama Disponibles":[268841,22002,20690,22491,21741,22467,22111,23069,23195,22503,23206,22307,23059],"Dias Cama Ocupados":[235733,19033,17566,19170,18986,19619,19333,20165,21103,19793,20699,20020,20246],"Dias de Estada":[228154,18068,16389,15902,18643,19860,19305,18658,19381,22309,19923,19764,19952],"Promedio Cama Disponibles":[734.54,709.74,713.45,725.52,724.7,724.74,737.03,744.16,748.23,750.1,748.58,743.57,743.84],"Numero de Egresos":[27908,2355,2260,2225,2377,2382,2198,2339,2440,2292,2479,2244,2317],"Egresos Fallecidos":[866,68,51,63,69,74,79,84,88,77,61,81,71]}},{"name":"Los Ríos","metrics":{"Dias Cama Disponibles":[308574,26722,24214,25972,24860,25084,25040,26405,26326,25738,26473,25633,26107],"Dias Cama Ocupados":[256348,21261,19040,21008,20625,21998,21009,21850,22267,21723,22686,21326,21555],"Dias de Estada":[213297,16782,16182,17190,16831,18369,16255,19122,18729,17690,19870,17731,18546],"Promedio Cama Disponibles":[843.1,862,834.97,837.81,828.67,809.16,834.67,851.77,849.23,857.93,853.97,854.43,842.16],"Numero de Egresos":[31467,2658,2482,2650,2617,2700,2432,2671,2731,2607,2842,2432,2645],"Egresos Fallecidos":[895,93,52,91,61,70,76,69,82,76,83,68,74]}},{"name":"Magallanes","metrics":{"Dias Cama Disponibles":[144183,12132,11405,12143,11796,12204,11716,12372,12213,11725,12242,11989,12246],"Dias Cama Ocupados":[101759,8797,7918,8547,8609,8159,8342,9076,9194,8131,8914,8504,7568],"Dias de Estada":[100864,8046,8788,7946,8814,7622,7702,10230,8707,7516,9526,8144,7823],"Promedio Cama Disponibles":[393.94,391.35,393.28,391.71,393.2,393.68,390.53,399.1,393.97,390.83,394.9,399.63,395.03],"Numero de Egresos":[13148,1112,1028,1098,1137,1132,1036,1143,1129,1015,1155,1106,1057],"Egresos Fallecidos":[395,37,34,39,24,40,30,28,43,30,25,31,34]}},{"name":"Metropolitano Central","metrics":{"Dias Cama Disponibles":[441021,37201,34635,36954,35740,37405,36885,37932,37981,35778,37240,36099,37171],"Dias Cama Ocupados":[374623,31501,28535,31938,31049,31209,31180,32468,32420,30339,32035,30676,31273],"Dias de Estada":[366034,31397,27757,28688,30030,31581,28820,33021,33114,27173,31830,32099,30524],"Promedio Cama Disponibles":[1204.98,1200.03,1194.31,1192.06,1191.33,1206.61,1229.5,1223.61,1225.19,1192.6,1201.29,1203.3,1199.06],"Numero de Egresos":[46353,3705,3465,3781,3802,3765,3800,3976,4061,3709,4207,4032,4050],"Egresos Fallecidos":[1476,117,110,108,109,141,131,136,158,118,129,111,108]}},{"name":"Metropolitano Norte","metrics":{"Dias Cama Disponibles":[416856,34617,32056,34853,33803,34614,33858,36578,36846,34687,35539,34195,35210],"Dias Cama Ocupados":[362587,30856,27816,30438,29335,30360,29546,31840,31747,29953,31325,29805,29566],"Dias de Estada":[389087,38956,27030,34731,28066,32531,29077,25718,28893,30835,43906,27298,42046],"Promedio Cama Disponibles":[1138.95,1116.68,1105.38,1124.29,1126.77,1116.58,1128.6,1179.94,1188.58,1156.23,1146.42,1139.83,1135.81],"Numero de Egresos":[34001,2832,2503,2676,2849,2951,2842,3064,3071,2651,2991,2781,2790],"Egresos Fallecidos":[965,88,76,66,70,93,95,101,89,87,68,60,72]}},{"name":"Metropolitano Occidente","metrics":{"Dias Cama Disponibles":[530557,44928,41457,44476,43429,45239,44344,45271,45366,43492,45095,43298,44162],"Dias Cama Ocupados":[442364,36801,33951,36788,36157,38001,37883,38926,37925,36491,37131,35823,36487],"Dias de Estada":[438166,34398,33806,35004,38689,36469,36738,38356,37184,35066,40513,36558,35385],"Promedio Cama Disponibles":[1449.61,1449.29,1429.55,1434.71,1447.63,1459.32,1478.13,1460.35,1463.42,1449.73,1454.68,1443.27,1424.58],"Numero de Egresos":[59590,4966,4650,4945,5028,5011,4946,5290,5207,4645,5258,4835,4809],"Egresos Fallecidos":[2073,134,162,180,150,197,186,197,194,176,188,156,153]}},{"name":"Metropolitano Oriente","metrics":{"Dias Cama Disponibles":[471766,39517,36412,38706,38165,39712,39672,41130,41005,39043,40310,38371,39723],"Dias Cama Ocupados":[384086,31222,28234,31405,31045,32899,32694,34441,34273,31307,33703,31275,31588],"Dias de Estada":[383907,31292,28067,30758,32237,31006,30778,35137,35396,30453,33182,32266,33335],"Promedio Cama Disponibles":[1288.98,1274.74,1255.59,1248.58,1272.17,1281.03,1322.4,1326.77,1322.74,1301.43,1300.32,1279.03,1281.39],"Numero de Egresos":[49263,3978,3655,3897,4185,4062,3906,4227,4495,3977,4616,4090,4175],"Egresos Fallecidos":[1740,147,119,133,151,177,158,160,161,152,129,116,137]}},{"name":"Metropolitano Sur","metrics":{"Dias Cama Disponibles":[573321,47416,44791,47972,46489,48250,47827,49299,49502,47925,49463,46698,47689],"Dias Cama Ocupados":[468140,39113,35937,38310,38288,39452,39024,40853,41485,39061,40743,38379,37495],"Dias de Estada":[455203,39484,33799,36703,36576,37341,44115,37853,39880,37294,41219,35491,35448],"Promedio Cama Disponibles":[1566.45,1529.55,1544.52,1547.48,1549.63,1556.45,1594.23,1590.29,1596.84,1597.5,1595.58,1556.6,1538.35],"Numero de Egresos":[58743,4767,4389,4860,4980,4896,4821,5312,5339,4665,5197,4771,4746],"Egresos Fallecidos":[1913,148,140,141,149,208,172,196,156,173,142,143,145]}},{"name":"Metropolitano Sur Oriente","metrics":{"Dias Cama Disponibles":[627962,52803,49402,52828,51034,53601,52494,55097,52886,51029,52906,51135,52747],"Dias Cama Ocupados":[531787,43888,40929,44595,43667,45184,45191,47385,46846,43468,45336,42877,42421],"Dias de Estada":[525230,42437,39162,40410,42898,44368,41828,45578,46933,41184,48698,47628,44106],"Promedio Cama Disponibles":[1715.74,1703.32,1703.52,1704.13,1701.13,1729.06,1749.8,1777.32,1706,1700.97,1706.65,1704.5,1701.52],"Numero de Egresos":[71034,5835,5397,5780,5963,6069,5796,6399,6240,5395,6221,6008,5931],"Egresos Fallecidos":[2456,209,168,190,199,239,207,231,220,217,197,173,206]}},{"name":"Osorno","metrics":{"Dias Cama Disponibles":[168335,13498,12868,14083,13983,14551,14198,14566,14581,14070,14125,13521,14291],"Dias Cama Ocupados":[130159,10177,9821,10875,10940,11422,10822,11101,11299,10765,11410,10806,10721],"Dias de Estada":[133821,10188,9538,13653,11329,10971,10944,11866,12968,10387,11162,10031,10784],"Promedio Cama Disponibles":[459.93,435.42,443.72,454.29,466.1,469.39,473.27,469.87,470.35,469,455.65,450.7,461],"Numero de Egresos":[19713,1492,1507,1610,1656,1722,1675,1781,1759,1579,1735,1564,1633],"Egresos Fallecidos":[540,44,44,40,53,48,51,43,45,47,36,52,37]}},{"name":"Talcahuano","metrics":{"Dias Cama Disponibles":[210926,17564,16557,17544,17291,17839,17317,18160,18103,17423,17949,17327,17852],"Dias Cama Ocupados":[181959,15030,14173,14829,15103,15895,15283,16054,15735,14407,15557,15088,14805],"Dias de Estada":[181087,14050,15119,14231,15170,15598,14000,16085,15881,13424,18486,13753,15290],"Promedio Cama Disponibles":[576.3,566.58,570.93,565.94,576.37,575.45,577.23,585.81,583.97,580.77,579,577.57,575.87],"Numero de Egresos":[28281,2377,2166,2240,2416,2385,2170,2416,2441,2241,2647,2312,2470],"Egresos Fallecidos":[903,96,66,76,82,72,75,88,71,66,79,56,76]}},{"name":"Tarapacá","metrics":{"Dias Cama Disponibles":[193556,12472,11330,11976,11410,32479,15632,16334,16377,16051,16753,16156,16586],"Dias Cama Ocupados":[143731,10232,8906,9828,9388,17756,11375,12084,12647,12221,13246,12827,13221],"Dias de Estada":[244515,9834,8523,9442,9115,79313,15905,16976,18798,16847,19193,20366,20203],"Promedio Cama Disponibles":[528.84,402.32,390.69,386.32,380.33,1047.71,521.07,526.9,528.29,535.03,540.42,538.53,535.03],"Numero de Egresos":[19617,1528,1438,1509,1527,2142,1609,1716,1746,1555,1649,1579,1619],"Egresos Fallecidos":[451,41,31,21,17,63,41,49,55,35,25,31,42]}},{"name":"Valparaíso San Antonio","metrics":{"Dias Cama Disponibles":[306419,25149,23297,25127,24531,26136,25439,26377,26795,25593,26500,25260,26215],"Dias Cama Ocupados":[259580,21809,19815,21597,21519,22745,21724,22693,23124,21033,21581,20897,21043],"Dias de Estada":[260705,22744,20510,20352,23520,21745,21494,22914,24205,21350,23219,18604,20048],"Promedio Cama Disponibles":[837.21,811.26,803.34,810.55,817.7,843.1,847.97,850.87,864.35,853.1,854.84,842,845.65],"Numero de Egresos":[30872,2520,2315,2495,2609,2592,2471,2725,2713,2557,2897,2483,2495],"Egresos Fallecidos":[1137,91,80,107,65,120,125,85,95,110,93,96,70]}},{"name":"Viña del Mar Quillota","metrics":{"Dias Cama Disponibles":[481313,40210,36503,39196,38275,40421,40214,41433,41504,40149,41531,40426,41451],"Dias Cama Ocupados":[394181,33063,29150,31957,31013,33113,33399,34688,34913,32948,34007,33164,32766],"Dias de Estada":[390830,31446,30227,31501,32435,32506,31507,35229,35015,31108,33759,30578,35519],"Promedio Cama Disponibles":[1315.06,1297.1,1258.72,1264.39,1275.83,1303.9,1340.47,1336.55,1338.84,1338.3,1339.71,1347.53,1337.13],"Numero de Egresos":[47069,3831,3677,3825,3840,3961,3825,4146,4165,3842,4261,3689,4007],"Egresos Fallecidos":[1843,158,127,133,138,156,180,177,153,178,138,155,150]}},{"name":"Ñuble","metrics":{"Dias Cama Disponibles":[297045,24940,23143,24405,24445,24937,24501,25433,25257,24712,25442,24491,25339],"Dias Cama Ocupados":[233428,18930,17861,19434,19437,20578,19619,19989,19715,19093,20004,19420,19348],"Dias de Estada":[228591,18462,17214,18896,18528,21198,18050,19940,19968,18941,19563,18996,18835],"Promedio Cama Disponibles":[811.6,804.52,798.03,787.26,814.83,804.42,816.7,820.42,814.74,823.73,820.71,816.37,817.39],"Numero de Egresos":[32942,2827,2605,2778,2840,2945,2497,2784,2757,2698,2876,2672,2663],"Egresos Fallecidos":[1298,102,78,96,116,143,105,111,119,130,105,91,102]}}]};
+
+/* ==============================================================
+   CONFIGURACIÓN DE INDICADORES
+   ============================================================== */
+const PERIODS = HOSPITAL_DATA.meta.periods;
+const MONTHS = HOSPITAL_DATA.meta.months;
+
+const BASE = {
+  daysAvailable: "Dias Cama Disponibles",
+  daysOccupied: "Dias Cama Ocupados",
+  stayDays: "Dias de Estada",
+  beds: "Promedio Cama Disponibles",
+  discharges: "Numero de Egresos",
+  deaths: "Egresos Fallecidos"
+};
+
+const METRICS = {
+  egresos:     { label: "Número de egresos", unit: "egresos", decimals: 0 },
+  fallecidos:  { label: "Egresos fallecidos", unit: "egresos", decimals: 0 },
+  letalidad:   { label: "Letalidad hospitalaria", unit: "%", decimals: 2 },
+  ocupacion:   { label: "Índice ocupacional", unit: "%", decimals: 2 },
+  estada:      { label: "Promedio de días de estada", unit: "días", decimals: 2 },
+  camas:       { label: "Promedio de camas disponibles", unit: "camas", decimals: 2 },
+  rotacion:    { label: "Índice de rotación", unit: "egresos/cama", decimals: 2 }
+};
+
+const COLORS = {
+  navy: "#12374a",
+  petrol: "#176276",
+  petrol2: "#2c8090",
+  burgundy: "#8b3044",
+  muted: "#9eb0b8",
+  pale: "#dfeaed",
+  line: "#dfe7eb"
+};
+
+let state = {
+  service: "PAIS",
+  period: "Acum",
+  sortKey: "letalidad",
+  sortDir: "desc",
+  search: ""
+};
+
+let charts = {
+  trend: null,
+  comparison: null,
+  bubble: null,
+  capacity: null,
+  stay: null
+};
+
+function idx(period) {
+  return PERIODS.indexOf(period);
+}
+
+function rawValue(metrics, key, period) {
+  const series = metrics[key] || [];
+  const value = series[idx(period)];
+  return Number(value ?? 0);
+}
+
+function safeDiv(a, b) {
+  return b ? a / b : null;
+}
+
+function derived(metrics, period) {
+  const egresos = rawValue(metrics, BASE.discharges, period);
+  const fallecidos = rawValue(metrics, BASE.deaths, period);
+  const disponibles = rawValue(metrics, BASE.daysAvailable, period);
+  const ocupados = rawValue(metrics, BASE.daysOccupied, period);
+  const diasEstada = rawValue(metrics, BASE.stayDays, period);
+  const camas = rawValue(metrics, BASE.beds, period);
+
+  return {
+    egresos,
+    fallecidos,
+    letalidad: safeDiv(fallecidos * 100, egresos),
+    ocupacion: safeDiv(ocupados * 100, disponibles),
+    estada: safeDiv(diasEstada, egresos),
+    camas,
+    rotacion: safeDiv(egresos, camas),
+    disponibles,
+    ocupados,
+    diasEstada
+  };
+}
+
+function entity() {
+  if (state.service === "PAIS") {
+    return { name: "Datos País", metrics: HOSPITAL_DATA.country };
+  }
+  return HOSPITAL_DATA.services.find(s => s.name === state.service);
+}
+
+function serviceRows(period = state.period) {
+  return HOSPITAL_DATA.services.map(s => ({
+    name: s.name,
+    ...derived(s.metrics, period)
+  }));
+}
+
+function formatNumber(value, decimals = 0) {
+  if (value === null || value === undefined || !Number.isFinite(Number(value))) return "—";
+  return new Intl.NumberFormat("es-CL", {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals
+  }).format(value);
+}
+
+function formatMetric(value, key) {
+  const m = METRICS[key];
+  return formatNumber(value, m.decimals);
+}
+
+function periodName(period) {
+  return period === "Acum" ? "Acumulado 2024" : period + " 2024";
+}
+
+function metricFromRow(row, key) {
+  return row[key];
+}
+
+function metricSeries(metrics, key) {
+  return MONTHS.map(month => derived(metrics, month)[key]);
+}
+
+function destroyChart(key) {
+  if (charts[key]) {
+    charts[key].destroy();
+    charts[key] = null;
+  }
+}
+
+Chart.defaults.font.family = 'Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+Chart.defaults.color = "#61727c";
+Chart.defaults.borderColor = "#e4ebee";
+Chart.defaults.plugins.legend.labels.usePointStyle = true;
+Chart.defaults.plugins.tooltip.backgroundColor = "#102a37";
+Chart.defaults.plugins.tooltip.padding = 10;
+Chart.defaults.plugins.tooltip.titleFont = { weight: "700" };
+
+/* ==============================================================
+   IDENTIDAD / CABECERA
+   ============================================================== */
+function renderIdentity() {
+  const logo = document.getElementById("universityLogo");
+  logo.src = LOGO_DATA_URI;
+
+  if (PROJECT_CONFIG.universityName) {
+    document.getElementById("universityText").innerHTML =
+      ` · <span class="university-name">${PROJECT_CONFIG.universityName}</span>`;
+  }
+
+  document.getElementById("institutionLine").textContent =
+    `Trabajo académico · ${PROJECT_CONFIG.career}`;
+
+  document.getElementById("sourceTitle").textContent = HOSPITAL_DATA.meta.title;
+  document.getElementById("projectCareer").textContent = PROJECT_CONFIG.career;
+  document.getElementById("projectMembers").textContent = PROJECT_CONFIG.members.join(" · ");
+  document.getElementById("projectProfessor").textContent = PROJECT_CONFIG.professor;
+  document.getElementById("projectAssistant").textContent = PROJECT_CONFIG.assistant;
+  document.getElementById("projectSource").textContent = HOSPITAL_DATA.meta.title;
+
+  document.getElementById("footerMembers").textContent =
+    `Integrantes: ${PROJECT_CONFIG.members.join(" · ")}`;
+  document.getElementById("footerTeachers").textContent =
+    `Profesor: ${PROJECT_CONFIG.professor} · Ayudante: ${PROJECT_CONFIG.assistant}`;
+  document.getElementById("footerSource").textContent =
+    `Base: ${HOSPITAL_DATA.meta.title}`;
+}
+
+/* ==============================================================
+   FILTROS
+   ============================================================== */
+function setupFilters() {
+  const serviceSelect = document.getElementById("serviceFilter");
+  serviceSelect.innerHTML =
+    `<option value="PAIS">Chile — Datos País</option>` +
+    HOSPITAL_DATA.services
+      .map(s => `<option value="${escapeHtml(s.name)}">${escapeHtml(s.name)}</option>`)
+      .join("");
+
+  const periodSelect = document.getElementById("periodFilter");
+  periodSelect.innerHTML = PERIODS
+    .map(p => `<option value="${p}">${periodName(p)}</option>`)
+    .join("");
+
+  serviceSelect.addEventListener("change", e => {
+    state.service = e.target.value;
+    renderAll();
+  });
+
+  periodSelect.addEventListener("change", e => {
+    state.period = e.target.value;
+    renderAll();
+  });
+
+  document.getElementById("resetFilters").addEventListener("click", () => {
+    state.service = "PAIS";
+    state.period = "Acum";
+    state.search = "";
+    state.sortKey = "letalidad";
+    state.sortDir = "desc";
+
+    serviceSelect.value = "PAIS";
+    periodSelect.value = "Acum";
+    document.getElementById("tableSearch").value = "";
+    document.getElementById("trendMetric").value = "egresos";
+    document.getElementById("compareMetric").value = "letalidad";
+    renderAll();
+  });
+
+  document.getElementById("trendMetric").addEventListener("change", renderTrendChart);
+  document.getElementById("compareMetric").addEventListener("change", renderComparisonChart);
+
+  document.getElementById("tableSearch").addEventListener("input", e => {
+    state.search = e.target.value.toLowerCase().trim();
+    renderTable();
+  });
+
+  document.querySelectorAll("th[data-sort]").forEach(th => {
+    th.addEventListener("click", () => {
+      const key = th.dataset.sort;
+      if (state.sortKey === key) {
+        state.sortDir = state.sortDir === "asc" ? "desc" : "asc";
+      } else {
+        state.sortKey = key;
+        state.sortDir = key === "name" ? "asc" : "desc";
+      }
+      renderTable();
+    });
+  });
+}
+
+/* ==============================================================
+   KPIs
+   ============================================================== */
+function renderKpis() {
+  const e = entity();
+  const d = derived(e.metrics, state.period);
+
+  const cards = [
+    {
+      label: "Egresos hospitalarios",
+      value: formatNumber(d.egresos),
+      unit: "egresos",
+      tip: "Número de egresos hospitalarios registrado en la base para el período seleccionado."
+    },
+    {
+      label: "Egresos fallecidos",
+      value: formatNumber(d.fallecidos),
+      unit: "egresos fallecidos",
+      tip: "Cantidad absoluta de egresos cuyo resultado corresponde a fallecimiento.",
+      accent: true
+    },
+    {
+      label: "Letalidad hospitalaria",
+      value: formatNumber(d.letalidad, 2) + "%",
+      unit: "fallecidos / egresos × 100",
+      tip: "Porcentaje calculado como egresos fallecidos dividido por número de egresos, multiplicado por 100.",
+      accent: true
+    },
+    {
+      label: "Índice ocupacional",
+      value: formatNumber(d.ocupacion, 2) + "%",
+      unit: "ocupados / disponibles × 100",
+      tip: "Porcentaje calculado con días cama ocupados sobre días cama disponibles."
+    },
+    {
+      label: "Promedio días de estada",
+      value: formatNumber(d.estada, 2),
+      unit: "días",
+      tip: "Calculado como días de estada dividido por número de egresos."
+    },
+    {
+      label: "Promedio camas disponibles",
+      value: formatNumber(d.camas, 2),
+      unit: "camas",
+      tip: "Promedio de camas disponibles informado en la base para el período seleccionado."
+    }
+  ];
+
+  document.getElementById("kpiGrid").innerHTML = cards.map(c => `
+    <article class="kpi ${c.accent ? "accent" : ""}">
+      <div class="info-dot" data-tip="${escapeHtml(c.tip)}">i</div>
+      <div class="kpi-label">${escapeHtml(c.label)}</div>
+      <div class="kpi-value">${c.value}</div>
+      <div class="kpi-unit">${escapeHtml(c.unit)}</div>
+    </article>
+  `).join("");
+}
+
+/* ==============================================================
+   GRÁFICO DE TENDENCIA
+   ============================================================== */
+function renderTrendChart() {
+  const key = document.getElementById("trendMetric").value;
+  const e = entity();
+  const values = metricSeries(e.metrics, key);
+  const meta = METRICS[key];
+
+  document.getElementById("trendSubtitle").textContent =
+    `${meta.label} · ${e.name} · Enero–diciembre 2024`;
+
+  destroyChart("trend");
+  charts.trend = new Chart(document.getElementById("trendChart"), {
+    type: "line",
+    data: {
+      labels: MONTHS,
+      datasets: [{
+        label: meta.label,
+        data: values,
+        borderColor: key === "fallecidos" || key === "letalidad" ? COLORS.burgundy : COLORS.petrol,
+        backgroundColor: key === "fallecidos" || key === "letalidad"
+          ? "rgba(139,48,68,.10)"
+          : "rgba(23,98,118,.10)",
+        pointRadius: 3,
+        pointHoverRadius: 5,
+        borderWidth: 2.3,
+        tension: .25,
+        fill: true
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: "index", intersect: false },
+      scales: {
+        x: { grid: { display: false } },
+        y: {
+          beginAtZero: key !== "ocupacion",
+          ticks: {
+            callback: v => key === "letalidad" || key === "ocupacion"
+              ? formatNumber(v, 1) + "%"
+              : formatNumber(v, meta.decimals)
+          }
+        }
+      },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: ctx => `${meta.label}: ${formatMetric(ctx.parsed.y, key)} ${meta.unit}`
+          }
+        }
+      }
+    }
+  });
+}
+
+/* ==============================================================
+   COMPARACIÓN SERVICIOS
+   ============================================================== */
+function renderComparisonChart() {
+  const key = document.getElementById("compareMetric").value;
+  const meta = METRICS[key];
+
+  // Cada barra se construye a partir de una fila válida del Servicio de Salud.
+  // Esto evita que Chart.js interprete accidentalmente los nombres como datos
+  // y garantiza que todos los Servicios disponibles se representen.
+  const rows = serviceRows()
+    .filter(r => Number.isFinite(Number(r[key])))
+    .sort((a, b) => Number(b[key]) - Number(a[key]));
+
+  const values = rows.map(r => Number(r[key]));
+  const maxValue = values.length ? Math.max(...values) : 0;
+  const minValue = values.length ? Math.min(...values) : 0;
+  const suggestedMax = maxValue > 0 ? maxValue * 1.12 : 1;
+
+  const colors = rows.map(r => {
+    if (state.service !== "PAIS" && r.name === state.service) return COLORS.navy;
+    if (Number(r[key]) === maxValue) return key === "letalidad" ? COLORS.burgundy : COLORS.petrol;
+    if (Number(r[key]) === minValue) return COLORS.muted;
+    return "#8fb6c0";
+  });
+
+  destroyChart("comparison");
+  charts.comparison = new Chart(document.getElementById("comparisonChart"), {
+    type: "bar",
+    data: {
+      labels: rows.map(r => r.name),
+      datasets: [{
+        label: meta.label,
+        data: values,
+        backgroundColor: colors,
+        borderRadius: 4,
+        borderSkipped: false,
+        barPercentage: 0.72,
+        categoryPercentage: 0.86,
+        maxBarThickness: 18
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      indexAxis: "y",
+      animation: false,
+      scales: {
+        x: {
+          beginAtZero: true,
+          suggestedMax,
+          grace: "2%",
+          ticks: {
+            callback: v => key === "letalidad" || key === "ocupacion"
+              ? formatNumber(v, 1) + "%"
+              : formatNumber(v, meta.decimals)
+          }
+        },
+        y: {
+          grid: { display: false },
+          ticks: {
+            autoSkip: false,
+            font: { size: 9 },
+            padding: 4
+          }
+        }
+      },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: ctx => `${meta.label}: ${formatMetric(ctx.parsed.x, key)} ${meta.unit}`
+          }
+        }
+      }
+    }
+  });
+}
+
+/* ==============================================================
+   BURBUJAS: EGRESOS vs LETALIDAD
+   ============================================================== */
+function renderBubbleChart() {
+  const rows = serviceRows();
+
+  const maxDeaths = Math.max(...rows.map(r => r.fallecidos));
+  const points = rows.map(r => ({
+    x: r.egresos,
+    y: r.letalidad,
+    r: 5 + 14 * Math.sqrt(r.fallecidos / maxDeaths),
+    service: r.name,
+    deaths: r.fallecidos
+  }));
+
+  destroyChart("bubble");
+  charts.bubble = new Chart(document.getElementById("bubbleChart"), {
+    type: "bubble",
+    data: {
+      datasets: [{
+        label: "Servicios de Salud",
+        data: points,
+        backgroundColor: points.map(p =>
+          state.service !== "PAIS" && p.service === state.service
+            ? "rgba(18,55,74,.85)"
+            : "rgba(44,128,144,.55)"
+        ),
+        borderColor: points.map(p =>
+          state.service !== "PAIS" && p.service === state.service
+            ? COLORS.navy
+            : COLORS.petrol
+        ),
+        borderWidth: 1.2
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: {
+        x: {
+          title: { display: true, text: "Número de egresos" },
+          ticks: { callback: v => formatNumber(v) }
+        },
+        y: {
+          title: { display: true, text: "Letalidad hospitalaria (%)" },
+          beginAtZero: true,
+          ticks: { callback: v => formatNumber(v, 1) + "%" }
+        }
+      },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            title: items => items[0].raw.service,
+            label: ctx => [
+              `Egresos: ${formatNumber(ctx.raw.x)}`,
+              `Egresos fallecidos: ${formatNumber(ctx.raw.deaths)}`,
+              `Letalidad: ${formatNumber(ctx.raw.y, 2)}%`
+            ]
+          }
+        }
+      }
+    }
+  });
+}
+
+/* ==============================================================
+   CAPACIDAD HOSPITALARIA
+   ============================================================== */
+function renderCapacityChart() {
+  const e = entity();
+  const available = MONTHS.map(m => rawValue(e.metrics, BASE.daysAvailable, m));
+  const occupied = MONTHS.map(m => rawValue(e.metrics, BASE.daysOccupied, m));
+
+  destroyChart("capacity");
+  charts.capacity = new Chart(document.getElementById("capacityChart"), {
+    type: "bar",
+    data: {
+      labels: MONTHS,
+      datasets: [
+        {
+          label: "Días cama disponibles",
+          data: available,
+          backgroundColor: "#b8d2d9",
+          borderRadius: 3
+        },
+        {
+          label: "Días cama ocupados",
+          data: occupied,
+          backgroundColor: COLORS.petrol,
+          borderRadius: 3
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: "index", intersect: false },
+      scales: {
+        x: { grid: { display: false } },
+        y: {
+          beginAtZero: true,
+          ticks: { callback: v => formatNumber(v) }
+        }
+      },
+      plugins: {
+        tooltip: {
+          callbacks: {
+            afterBody: items => {
+              const i = items[0].dataIndex;
+              const occ = available[i] ? occupied[i] / available[i] * 100 : null;
+              return `Índice ocupacional: ${formatNumber(occ, 2)}%`;
+            }
+          }
+        }
+      }
+    }
+  });
+}
+
+/* ==============================================================
+   ESTANCIA HOSPITALARIA
+   ============================================================== */
+function renderStayChart() {
+  const e = entity();
+  const values = metricSeries(e.metrics, "estada");
+
+  destroyChart("stay");
+  charts.stay = new Chart(document.getElementById("stayChart"), {
+    type: "line",
+    data: {
+      labels: MONTHS,
+      datasets: [{
+        label: "Promedio de días de estada",
+        data: values,
+        borderColor: COLORS.navy,
+        backgroundColor: "rgba(18,55,74,.08)",
+        pointBackgroundColor: COLORS.navy,
+        pointRadius: 3,
+        borderWidth: 2.2,
+        tension: .25,
+        fill: true
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: {
+        x: { grid: { display: false } },
+        y: {
+          beginAtZero: true,
+          title: { display: true, text: "Días" },
+          ticks: { callback: v => formatNumber(v, 1) }
+        }
+      },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: ctx => `Promedio: ${formatNumber(ctx.parsed.y, 2)} días`
+          }
+        }
+      }
+    }
+  });
+}
+
+/* ==============================================================
+   HALLAZGOS DESCRIPTIVOS
+   ============================================================== */
+function renderInsights() {
+  const rows = serviceRows();
+  const by = key => [...rows].filter(r => Number.isFinite(r[key])).sort((a,b) => b[key] - a[key]);
+
+  const letalidad = by("letalidad");
+  const ocupacion = by("ocupacion");
+  const egresos = by("egresos");
+  const estada = by("estada");
+
+  const e = entity();
+  const monthlyOcc = MONTHS.map(m => ({ month: m, value: derived(e.metrics, m).ocupacion }))
+    .filter(x => Number.isFinite(x.value))
+    .sort((a,b) => b.value - a.value);
+
+  const cards = [
+    {
+      text: `<strong>${escapeHtml(letalidad[0].name)}</strong> presenta la mayor letalidad del conjunto en ${periodName(state.period)}: <strong>${formatNumber(letalidad[0].letalidad, 2)}%</strong>.`,
+      warn: true
+    },
+    {
+      text: `<strong>${escapeHtml(letalidad[letalidad.length - 1].name)}</strong> presenta la menor letalidad del conjunto en ${periodName(state.period)}: <strong>${formatNumber(letalidad[letalidad.length - 1].letalidad, 2)}%</strong>.`
+    },
+    {
+      text: `<strong>${escapeHtml(egresos[0].name)}</strong> registra el mayor número de egresos en ${periodName(state.period)}: <strong>${formatNumber(egresos[0].egresos)}</strong>.`
+    },
+    {
+      text: `<strong>${escapeHtml(estada[0].name)}</strong> presenta el mayor promedio de días de estada en ${periodName(state.period)}: <strong>${formatNumber(estada[0].estada, 2)} días</strong>.`
+    }
+  ];
+
+  if (monthlyOcc.length) {
+    cards.push({
+      text: `En <strong>${escapeHtml(e.name)}</strong>, el mayor índice ocupacional mensual se observa en <strong>${monthlyOcc[0].month}</strong>: <strong>${formatNumber(monthlyOcc[0].value, 2)}%</strong>.`
+    });
+  }
+
+  document.getElementById("insights").innerHTML =
+    cards.slice(0,5).map(c => `<div class="insight ${c.warn ? "warn" : ""}">${c.text}</div>`).join("");
+}
+
+/* ==============================================================
+   TABLA
+   ============================================================== */
+function renderTable() {
+  let rows = serviceRows();
+
+  if (state.search) {
+    rows = rows.filter(r => r.name.toLowerCase().includes(state.search));
+  }
+
+  rows.sort((a, b) => {
+    const k = state.sortKey;
+    let av = k === "name" ? a.name : a[k];
+    let bv = k === "name" ? b.name : b[k];
+
+    if (k === "name") {
+      const cmp = String(av).localeCompare(String(bv), "es");
+      return state.sortDir === "asc" ? cmp : -cmp;
+    }
+
+    av = Number.isFinite(av) ? av : -Infinity;
+    bv = Number.isFinite(bv) ? bv : -Infinity;
+    return state.sortDir === "asc" ? av - bv : bv - av;
+  });
+
+  document.getElementById("tablePeriodLabel").textContent = periodName(state.period);
+
+  document.getElementById("serviceTableBody").innerHTML = rows.map(r => `
+    <tr>
+      <td><strong>${escapeHtml(r.name)}</strong></td>
+      <td>${formatNumber(r.egresos)}</td>
+      <td>${formatNumber(r.fallecidos)}</td>
+      <td>${formatNumber(r.letalidad, 2)}</td>
+      <td>${formatNumber(r.ocupacion, 2)}</td>
+      <td>${formatNumber(r.estada, 2)}</td>
+      <td>${formatNumber(r.camas, 2)}</td>
+      <td>${formatNumber(r.rotacion, 2)}</td>
+    </tr>
+  `).join("");
+}
+
+/* ==============================================================
+   UTILIDADES
+   ============================================================== */
+function escapeHtml(value) {
+  return String(value)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#039;");
+}
+
+function renderAll() {
+  renderKpis();
+  renderTrendChart();
+  renderComparisonChart();
+  renderBubbleChart();
+  renderCapacityChart();
+  renderStayChart();
+  renderInsights();
+  renderTable();
+}
+
+/* ==============================================================
+   INICIO
+   ============================================================== */
+renderIdentity();
+setupFilters();
+renderAll();
+
+</script>
+</body>
+</html>
